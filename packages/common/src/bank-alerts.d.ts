@@ -1,0 +1,22 @@
+export declare const MAX_ALERT_SCAN_CHARS: number;
+export declare const TRUSTED_ALERT_EMAIL_DOMAINS: Readonly<Record<'CA' | 'US' | 'UK' | 'EU' | 'GLOBAL', readonly string[]>>;
+export declare function getTrustedAlertEmailDomains(): string[];
+export declare function extractEmailAddress(sender: string): string;
+export declare function isTrustedAlertEmailSender(sender: string): boolean;
+export declare function isLikelyBankSmsSender(sender: string): boolean;
+export declare function isPersonalPhoneSender(sender: string): boolean;
+export declare function prepareAlertText(text: string): string;
+export declare function isIncomingCreditAlert(text: string): boolean;
+export declare function hasCreditIndicator(text: string): boolean;
+export declare function currencyFromToken(token?: string): string | null;
+export declare function extractAlertAmount(text: string): { amountStr: string; amountMinor: bigint; currency: string | null } | null;
+export declare function detectCurrency(text: string): string | null;
+export declare function hasCurrencyIndicator(text: string): boolean;
+export declare function currencyMatches(alertCurrency: string | null, sessionCurrency: string): boolean;
+export declare function extractBankReference(text: string): string | null;
+export declare function extractSenderHandle(text: string): string | null;
+export declare function redactSensitiveData(str: string): string;
+export declare function parseBankAlert(text: string, options?: { timestamp?: Date | string | number }): {
+  amountMinor: bigint; amount: string; currency: string | null; bankReferenceNumber?: string;
+  paymentReferences: string[]; senderHandle?: string; observedAt: Date;
+} | null;

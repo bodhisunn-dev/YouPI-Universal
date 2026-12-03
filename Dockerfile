@@ -1,0 +1,84 @@
+# =============================================================================
+# YOUPI PG V2 — Multi-Stage Production Dockerfile
+# Native NPM Workspaces on Node.js 24 Alpine
+# =============================================================================
+
+# ── Stage 0: Base ────────────────────────────────────────────────────────────
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS base
+RUN apk update && apk upgrade --no-cache && apk add --no-cache libc6-compat
+WORKDIR /app
+
+# ── Stage 1: Dependencies ───────────────────────────────────────────────────
+FROM base AS deps
+WORKDIR /app
+
+# Copy root and all workspace package manifests for layer cache optimization
+COPY package.json package-lock.json ./
+COPY packages/common/package.json ./packages/common/
+COPY packages/db/package.json ./packages/db/
+COPY packages/core/package.json ./packages/core/
+COPY packages/merchant-sdk/package.json ./packages/merchant-sdk/
+COPY packages/observer-sdk/package.json ./packages/observer-sdk/
+COPY apps/payment-api/package.json ./apps/payment-api/
+COPY apps/checkout-portal/package.json ./apps/checkout-portal/
+COPY apps/merchant-admin/package.json ./apps/merchant-admin/
+COPY apps/sms-observer/package.json ./apps/sms-observer/
+COPY apps/gmail-observer/package.json ./apps/gmail-observer/
+COPY apps/control-center/package.json ./apps/control-center/
+COPY apps/coin-wallet-store/package.json ./apps/coin-wallet-store/
+COPY apps/payment-help/package.json ./apps/payment-help/
+COPY apps/android-observer-app/package.json ./apps/android-observer-app/
+
+# Clean installation of dependencies. Install scripts stay disabled so no third-party
+# postinstall code runs during the build. Every dependency is pure JavaScript (persistence
+# uses Node's built-in node:sqlite), so no C toolchain is needed.
+RUN npm ci --ignore-scripts
+
+# ── Stage 2: Builder ────────────────────────────────────────────────────────
+FROM deps AS builder
+WORKDIR /app
+COPY . .
+
+# Compile TypeScript packages
+RUN npm run build
+
+# Prune development tooling before packaging production runner image
+RUN npm prune --omit=dev
+
+# ── Stage 3: Runner ─────────────────────────────────────────────────────────
+FROM base AS runner
+ENV NODE_ENV=production
+ENV YOUPI_MODE=production
+ENV YOUPI_BIND_HOST=0.0.0.0
+
+WORKDIR /app
+
+# Harden runtime image: strip unused package managers and CLI build tools to minimize attack surface and vulnerabilities
+RUN rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm \
+           /usr/local/bin/npx \
+           /usr/local/bin/corepack \
+           /opt/yarn*
+
+# Create unprivileged application user
+RUN addgroup -S -g 1001 youpi && \
+    adduser -S -u 1001 -G youpi youpi
+
+# Copy built application and workspace modules
+COPY --from=builder --chown=youpi:youpi /app ./
+
+# Setup data persistence directory for native SQLite
+RUN mkdir -p /app/data && chown -R youpi:youpi /app/data
+VOLUME ["/app/data"]
+
+# Expose all 7 services
+EXPOSE 5000 6001 6002 6003 6100 7000 8090
+
+USER youpi
+
+# Native healthcheck pinging core payment api
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:6100/health || exit 1
+
+CMD ["node", "scripts/start.js"]
