@@ -14,26 +14,6 @@
 
 </div>
 
-> [!IMPORTANT]
-> **Research project — experimental use only.** YOUPI PG is an independent learning and
-> research project. It is not a licensed money-services business, payment processor or bank
-> integration, and it is not affiliated with Interac, Zelle/Early Warning Services, the
-> European Payments Council, Pay.UK, Block, PayPal or any bank.
->
-> - It never holds or moves money. Payers send an ordinary bank transfer straight to the
->   merchant's own account; YOUPI only tells the merchant which order a transfer belongs to.
-> - Bank-alert parsing can be wrong, delayed, duplicated or spoofed. An alert is **not** proof
->   of settlement. Fulfil only on `RECONCILED` (a matched bank-statement line), and keep a
->   human-reviewed fallback for anything ambiguous.
-> - Personal accounts (Interac, Zelle, Cash App, Venmo, PayPal) often forbid or limit business
->   use. Check your bank's and app's terms, transfer limits and local rules (for example
->   FINTRAC in Canada, FinCEN/state MSB rules in the US, PSD2 in the EU, FCA in the UK) before
->   accepting real payments. This is not legal advice.
-> - Use test data where you can, never commit alerts, OTPs, tokens or secrets, and keep
->   real-money experiments small and low value.
-
----
-
 ## How it works
 
 ```mermaid
