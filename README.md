@@ -1,6 +1,6 @@
 <div align="center">
 
-# YOU-PI PG
+# YouPI PG
 
 ### A self-hosted, zero-fee bank-transfer payment gateway for Canada, the US, the UK and Europe
 
