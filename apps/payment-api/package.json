@@ -12,6 +12,6 @@
     "@youpi/common": "*",
     "@youpi/core": "*",
     "@youpi/db": "*",
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.6"
   }
 }
